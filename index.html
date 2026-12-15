@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wild stamp album</title>
+<meta name="claude:search" content="A wildlife stamp album where you collect animals of the western United States by adding your own photos. Each species is an empty slot printed with its name; adding a photo turns it into a perforated stamp with a dated postmark. Filter by group, state or what you still need, like a bird-watching life list or a scratch-off map for animal sightings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1613);--ink:light-dark(#18201c,#e9efe9);--mute:light-dark(#5d6762,#9aa8a0);
+ --line:light-dark(#d9dfdb,#2a3630);--pine:light-dark(#17352a,#132a21);--on-pine:#f3f6f1;
+ --acc:#ff6b2c;--slot:light-dark(#f3f5f3,#17201c);--paper:light-dark(#fffdf8,#f4f1ea);
+ --mammal:#a4542b;--bird:#2f6fb0;--herp:#5f8a1f;--fish:#12808f;--invert:#b8407a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+
+header{background:var(--pine);color:var(--on-pine);padding-block:22px 18px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 28px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;font-weight:900;font-stretch:112%}
+.sub{margin:4px 0 0;opacity:.8}
+.count{text-align:right}
+.count b{font-size:clamp(34px,5vw,52px);line-height:1;font-weight:900;font-stretch:112%}
+.count span{opacity:.8}
+.bar{height:10px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .5s}
+.groups{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;opacity:.9}
+.groups i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#q{flex:1 1 200px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--slot);font-size:16px}
+select{height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--slot);font-size:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
+.chip{flex:none;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{height:42px;padding:0 12px;border:0;background:none;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+main{padding-block:22px 40px}
+h2{font-size:22px;margin:26px 0 12px;font-weight:800;font-stretch:112%;display:flex;gap:10px;align-items:baseline}
+h2 small{font-size:14px;font-weight:500;color:var(--mute);font-stretch:100%}
+h2:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,42vw),1fr));gap:18px 16px}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+
+/* album slot (missing) */
+.cell{all:unset;cursor:pointer;display:block;aspect-ratio:4/5;position:relative;border-radius:4px}
+.cell:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+.slot{height:100%;border:2px dashed var(--line);border-radius:4px;background:var(--slot);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center;color:var(--mute);transition:border-color .2s}
+.cell:hover .slot{border-color:var(--c)}
+.slot svg{width:42%;fill:var(--c);opacity:.35}
+.slot .nm{font-size:14px;line-height:1.2;font-weight:600;color:var(--ink);opacity:.75}
+.slot .val{position:absolute;top:8px;left:10px;font-size:13px;font-weight:700}
+
+/* stamp (collected) */
+.stamp{height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.stamp .perf{display:block;height:100%;padding:7px;background:var(--paper);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,radial-gradient(circle 4px,#0000 95%,#000) -6px -6px/12px 12px round;
+ mask:linear-gradient(#000 0 0) content-box,radial-gradient(circle 4px,#0000 95%,#000) -6px -6px/12px 12px round}
+.face{position:relative;height:100%;overflow:hidden;background:var(--c);border:3px solid var(--paper);outline:1px solid rgba(0,0,0,.12);outline-offset:-1px;display:flex;align-items:center;justify-content:center}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face>svg.art{width:60%;fill:#fff;opacity:.9}
+.face .nm{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;font-size:13px;line-height:1.15;font-weight:700;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65));text-align:left}
+.face .val{position:absolute;top:5px;left:7px;font-size:14px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.pm{position:absolute;top:2px;right:-6px;width:62%;transform:rotate(-14deg);pointer-events:none;color:#1c1c1c;opacity:.78}
+.press{animation:press .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes press{0%{transform:scale(1.25) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
+
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding-block:18px 28px}
+
+/* dialog */
+dialog{border:0;padding:0;border-radius:14px;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(8,20,15,.6)}
+.card{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;padding:22px}
+@media(max-width:620px){.card{grid-template-columns:1fr}.card .big{max-width:240px;margin:0 auto;width:100%}}
+.big{aspect-ratio:4/5}
+.big .cell{cursor:default}
+.drop{height:100%;border:2px dashed var(--line);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:14px;color:var(--mute);cursor:pointer;background:var(--slot)}
+.drop.over{border-color:var(--acc);color:var(--ink)}
+.drop svg{width:40%;fill:var(--c);opacity:.35}
+.card h3{font-size:30px;line-height:1.05;margin:0;font-weight:900;font-stretch:112%}
+.sci{font-style:italic;color:var(--mute);margin:4px 0 10px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:13px;padding:3px 10px;border-radius:12px;background:var(--slot);border:1px solid var(--line)}
+.tag.g{background:var(--c);color:#fff;border-color:var(--c)}
+.fact{margin:0 0 14px}
+.states{font-size:14px;color:var(--mute);margin:0 0 16px}
+form{display:grid;gap:12px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600}
+label.f input{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--slot);font-size:16px;font-weight:400}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0d05}
+.btn.del{margin-left:auto;color:#c0392b;border-color:transparent}
+.btn:disabled{opacity:.5;cursor:wait}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:0}
+.err{color:#c0392b;font-size:14px;margin:0}
+
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:20;max-width:calc(100vw - 24px)}
+.toast button{height:40px;border:0;border-radius:8px;padding:0 14px;background:var(--acc);color:#1a0d05;font-weight:700;cursor:pointer}
+.toast[hidden]{display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div><h1>Wild stamp album</h1><p class="sub" id="region">West USA</p></div>
+   <div class="count"><b id="got">0</b> <span id="of">of 0 stamps</span></div>
+  </div>
+  <div class="bar"><i id="barfill"></i></div>
+  <div class="groups" id="gsum"></div>
+ </div>
+</header>
+
+<div class="tools">
+ <div class="wrap">
+  <div class="row">
+   <label class="vh" for="q">Search animals</label>
+   <input id="q" type="search" placeholder="Search animals" autocomplete="off">
+   <label class="vh" for="st">State</label>
+   <select id="st"><option value="">All states</option></select>
+   <div class="seg" role="group" aria-label="Show">
+    <button id="sh-all" data-show="all" aria-pressed="true">All</button>
+    <button id="sh-got" data-show="got" aria-pressed="false">Collected</button>
+    <button id="sh-need" data-show="need" aria-pressed="false">Missing</button>
+   </div>
+  </div>
+  <div class="chips" id="chips"></div>
+ </div>
+</div>
+
+<main class="wrap" id="album"></main>
+
+<footer><div class="wrap"><span id="mode">Loading your album…</span> Species list is a starter sample, not a complete checklist.</div></footer>
+
+<dialog id="dlg" aria-labelledby="dname"></dialog>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="toast" id="toast" hidden role="status"><span id="tmsg"></span><button id="tundo" type="button">Undo</button></div>
+
+<script src="animals.js"></script>
+<script>
+{
+const A = (window.ALBUM && window.ALBUM.animals) || [];
+const GROUPS = [
+ {k:"mammal", n:"Mammals"},
+ {k:"bird", n:"Birds"},
+ {k:"herp", n:"Reptiles & amphibians"},
+ {k:"fish", n:"Fish"},
+ {k:"invert", n:"Insects & more"}
+];
+const VAL = {common:"10¢", uncommon:"25¢", rare:"$1"};
+const RANK = {common:"Common", uncommon:"Uncommon", rare:"Rare"};
+const ICON = {
+ mammal:'<ellipse cx="32" cy="43" rx="13" ry="11"/><circle cx="16" cy="27" r="6"/><circle cx="26" cy="17" r="6"/><circle cx="38" cy="17" r="6"/><circle cx="48" cy="27" r="6"/>',
+ bird:'<path d="M52 6C30 8 14 26 13 49l-5 7 3 2 5-6c23 0 39-17 36-46z"/>',
+ herp:'<ellipse cx="30" cy="33" rx="17" ry="13"/><circle cx="52" cy="33" r="6"/><circle cx="18" cy="47" r="4.5"/><circle cx="40" cy="47" r="4.5"/><circle cx="18" cy="19" r="4.5"/><circle cx="40" cy="19" r="4.5"/><path d="M13 33l-8 3 8 1z"/>',
+ fish:'<path d="M6 32c10-14 30-17 42 0-12 17-32 14-42 0zm40 0l13-11v22z"/>',
+ invert:'<ellipse cx="21" cy="23" rx="13" ry="10" transform="rotate(-25 21 23)"/><ellipse cx="43" cy="23" rx="13" ry="10" transform="rotate(25 43 23)"/><ellipse cx="23" cy="42" rx="8" ry="9"/><ellipse cx="41" cy="42" rx="8" ry="9"/><rect x="30" y="16" width="4" height="34" rx="2"/>'
+};
+const icon = (g, cls) => `<svg class="${cls||''}" viewBox="0 0 64 64" aria-hidden="true">${ICON[g]||''}</svg>`;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const byId = Object.fromEntries(A.map(a => [a.id, a]));
+const $ = id => document.getElementById(id);
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const MON = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+
+// ---------- state ----------
+let recs = {};          // id -> {date, place, at, asset?|blob?}
+const urls = {};        // id -> object URL (local mode)
+const S = {q:"", st:"", show:"all", g:""};
+let store = null;
+
+// ---------- storage: browser (IndexedDB) ----------
+const local = {
+ name: "local", db: null,
+ open(){ return new Promise((res, rej) => { try{ const r = indexedDB.open("wild-stamp-album", 1); r.onupgradeneeded = () => r.result.createObjectStore("stamps"); r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error); }catch(e){ rej(e); } }); },
+ tx(mode){ return this.db.transaction("stamps", mode).objectStore("stamps"); },
+ async load(){
+  await this.open();
+  return new Promise((res, rej) => { const out = {}; const c = this.tx("readonly").openCursor();
+   c.onsuccess = () => { const cur = c.result; if(cur){ out[cur.key] = cur.value; cur.continue(); } else res(out); };
+   c.onerror = () => rej(c.error); });
+ },
+ put(id, rec){ return new Promise((res, rej) => { if(!this.db) return res(); const r = this.tx("readwrite").put(rec, id); r.onsuccess = res; r.onerror = () => rej(r.error); }); },
+ del(id){ return new Promise((res, rej) => { if(!this.db) return res(); const r = this.tx("readwrite").delete(id); r.onsuccess = res; r.onerror = () => rej(r.error); }); },
+ async save(id, data, blob){ const old = recs[id]; const rec = {...data, blob: blob || (old && old.blob) || null}; await this.put(id, rec); return rec; },
+ async remove(id){ await this.del(id); },
+ async restore(id, rec){ await this.put(id, rec); },
+ finalize(){},
+ photo(id, rec){ if(!rec.blob) return ""; if(!urls[id]) urls[id] = URL.createObjectURL(rec.blob); return urls[id]; },
+ drop(id){ if(urls[id]){ URL.revokeObjectURL(urls[id]); delete urls[id]; } }
+};
+
+// ---------- storage: Claude account (db + assets) ----------
+const cloud = {
+ name: "cloud", db: null, assets: null, uid: "",
+ path(id){ return "data/users/" + this.uid + "/" + id; },
+ async save(id, data, blob){
+  const old = recs[id];
+  let asset = old && old.asset || null;
+  if(blob){ const up = await this.assets.upload(blob); asset = up.id; }
+  const rec = {...data, sp:id, asset};
+  await this.db.doc(this.path(id)).set(rec);
+  if(blob && old && old.asset && old.asset !== asset) this.assets.delete(old.asset).catch(()=>{});
+  return rec;
+ },
+ async remove(id){ await this.db.doc(this.path(id)).delete(); },
+ async restore(id, rec){ await this.db.doc(this.path(id)).set(rec); },
+ finalize(rec){ if(rec && rec.asset) this.assets.delete(rec.asset).catch(()=>{}); },
+ photo(id, rec){ return rec.asset ? "/_blob/" + encodeURIComponent(rec.asset) : ""; },
+ drop(){}
+};
+
+// ---------- render ----------
+const visible = a => {
+ if(S.g && a.group !== S.g) return false;
+ if(S.st && !a.states.includes(S.st)) return false;
+ if(S.show === "got" && !recs[a.id]) return false;
+ if(S.show === "need" && recs[a.id]) return false;
+ if(S.q){ const q = S.q.toLowerCase(); if(!(a.name.toLowerCase().includes(q) || a.sci.toLowerCase().includes(q))) return false; }
+ return true;
+};
+
+const postmark = date => {
+ const d = date ? new Date(date + "T12:00:00") : null;
+ const l1 = d && !isNaN(d) ? MON[d.getMonth()] + " " + d.getDate() : "SEEN";
+ const l2 = d && !isNaN(d) ? String(d.getFullYear()) : "";
+ return `<svg class="pm" viewBox="0 0 100 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="21" stroke-width="1.2"/><path d="M62 20q8-5 16 0t16 0M62 32q8-5 16 0t16 0M62 44q8-5 16 0t16 0"/></g><text x="32" y="31" text-anchor="middle" font-size="11" font-weight="800" fill="currentColor" font-family="Archivo,sans-serif">${esc(l1)}</text><text x="32" y="43" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor" font-family="Archivo,sans-serif">${esc(l2)}</text></svg>`;
+};
+
+const stampHTML = (a, big) => {
+ const r = recs[a.id];
+ const c = `style="--c:var(--${esc(a.group)})"`;
+ if(!r) return `<span class="slot" ${c}><span class="val">${esc(VAL[a.rarity])}</span>${icon(a.group)}<span class="nm">${esc(a.name)}</span></span>`;
+ const src = store ? store.photo(a.id, r) : "";
+ return `<span class="stamp" ${c}><span class="perf"><span class="face">${src ? `<img src="${esc(src)}" alt="Your photo of a ${esc(a.name)}">` : icon(a.group, "art")}<span class="val">${esc(VAL[a.rarity])}</span><span class="nm">${esc(a.name)}</span>${postmark(r.date)}</span></span></span>`;
+};
+
+let pressed = "";
+function render(){
+ const total = A.length, got = A.filter(a => recs[a.id]).length;
+ $("got").textContent = got;
+ $("of").textContent = "of " + total + " stamps";
+ $("barfill").style.width = (total ? got / total * 100 : 0) + "%";
+ $("gsum").innerHTML = GROUPS.map(g => { const all = A.filter(a => a.group === g.k); const n = all.filter(a => recs[a.id]).length; return `<span><i style="background:var(--${g.k})"></i>${g.n} ${n}/${all.length}</span>`; }).join("");
+ $("chips").innerHTML = [{k:"", n:"Everything"}, ...GROUPS].map(g => `<button class="chip" id="chip-${g.k||'all'}" data-g="${g.k}" aria-pressed="${S.g === g.k}">${g.n}</button>`).join("");
+ const secs = GROUPS.filter(g => !S.g || S.g === g.k).map(g => {
+  const list = A.filter(a => a.group === g.k && visible(a));
+  if(!list.length) return "";
+  const n = A.filter(a => a.group === g.k && recs[a.id]).length, all = A.filter(a => a.group === g.k).length;
+  return `<section><h2>${g.n} <small>${n} of ${all}</small></h2><div class="grid">${list.map(a => `<button class="cell${pressed === a.id ? " press" : ""}" data-id="${esc(a.id)}" aria-label="${esc(a.name)}${recs[a.id] ? ", collected" : ", missing"}">${stampHTML(a)}</button>`).join("")}</div></section>`;
+ }).join("");
+ $("album").innerHTML = secs || `<p class="empty">No animals match. Try clearing the search or filters.</p>`;
+ pressed = "";
+}
+
+// ---------- detail dialog ----------
+const dlg = $("dlg");
+let cur = null, pending = null, pendingURL = "";
+
+function openCard(id){
+ const a = byId[id]; if(!a) return;
+ cur = id; pending = null; if(pendingURL){ URL.revokeObjectURL(pendingURL); pendingURL = ""; }
+ drawCard();
+ if(!dlg.open) dlg.showModal();
+}
+function drawCard(){
+ const a = byId[cur], r = recs[cur];
+ const c = `style="--c:var(--${esc(a.group)})"`;
+ let pic;
+ if(pending) pic = `<span class="stamp" ${c}><span class="perf"><span class="face"><img src="${esc(pendingURL)}" alt="New photo"><span class="val">${esc(VAL[a.rarity])}</span><span class="nm">${esc(a.name)}</span></span></span></span>`;
+ else if(r) pic = stampHTML(a);
+ else pic = `<span class="drop" id="drop" ${c} role="button" tabindex="0">${icon(a.group)}<strong>Add your photo</strong><span>Click or drop an image here</span></span>`;
+ const gname = (GROUPS.find(g => g.k === a.group) || {}).n || "";
+ dlg.innerHTML = `<button class="x" id="dx" type="button" aria-label="Close">×</button>
+ <div class="card">
+  <div class="big"><div class="cell">${pic}</div></div>
+  <div>
+   <h3 id="dname">${esc(a.name)}</h3>
+   <p class="sci">${esc(a.sci)}</p>
+   <div class="meta"><span class="tag g" ${c}>${esc(gname)}</span><span class="tag">${esc(RANK[a.rarity])} · ${esc(VAL[a.rarity])}</span>${r ? `<span class="tag">Collected</span>` : ""}</div>
+   <p class="fact">${esc(a.fact)}</p>
+   <p class="states">Seen in: ${a.states.map(esc).join(", ")}</p>
+   <form id="frm">
+    <div class="btns" style="margin:0"><button class="btn" type="button" id="pick">${r && (r.asset || r.blob) || pending ? "Change photo" : "Choose photo"}</button></div>
+    <label class="f" for="fdate">Date seen<input id="fdate" type="date" value="${esc(r ? r.date : today())}" max="${today()}"></label>
+    <label class="f" for="fplace">Where<input id="fplace" type="text" placeholder="e.g. Lamar Valley, Yellowstone" value="${esc(r ? r.place : "")}"></label>
+    <p class="err" id="ferr" hidden></p>
+    <div class="btns">
+     <button class="btn pri" type="submit" id="fsave">${r ? "Save changes" : "Stick stamp"}</button>
+     <button class="btn" type="button" id="fcancel">Cancel</button>
+     ${r ? `<button class="btn del" type="button" id="fdel">Remove stamp</button>` : ""}
+    </div>
+    <p class="note">${r ? "" : "No photo? You can still stick a plain stamp for a sighting and add a photo later."}</p>
+   </form>
+  </div>
+ </div>`;
+}
+
+function setPending(file){
+ if(!file || !file.type.startsWith("image/")) return;
+ shrink(file).then(b => {
+  pending = b; if(pendingURL) URL.revokeObjectURL(pendingURL); pendingURL = URL.createObjectURL(b);
+  const keep = {d: $("fdate") && $("fdate").value, p: $("fplace") && $("fplace").value};
+  drawCard(); $("fdate").value = keep.d; $("fplace").value = keep.p;
+ }).catch(() => { const e = $("ferr"); if(e){ e.textContent = "That image couldn't be read. Try a JPEG or PNG."; e.hidden = false; } });
+}
+
+async function shrink(file){
+ const MAX = 1200;
+ let src, w, h;
+ try { src = await createImageBitmap(file); w = src.width; h = src.height; }
+ catch { src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); }); w = src.naturalWidth; h = src.naturalHeight; }
+ const k = Math.min(1, MAX / Math.max(w, h));
+ const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+ cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height);
+ return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("encode")), "image/jpeg", 0.85));
+}
+
+async function save(e){
+ e.preventDefault();
+ if(!store) return;
+ const id = cur, btn = $("fsave"), err = $("ferr");
+ btn.disabled = true; btn.textContent = "Saving…"; err.hidden = true;
+ try{
+  const data = {date: $("fdate").value || today(), place: $("fplace").value.trim().slice(0, 120), at: Date.now()};
+  const isNew = !recs[id];
+  const rec = await store.save(id, data, pending);
+  if(pending) store.drop(id);
+  recs[id] = rec;
+  pending = null;
+  dlg.close();
+  if(isNew) pressed = id;
+  render();
+ }catch(x){
+  btn.disabled = false; btn.textContent = "Try again";
+  err.textContent = "Couldn't save this stamp. " + (x && x.message ? x.message : "Check your connection and try again."); err.hidden = false;
+ }
+}
+
+let undoT = 0, undoRec = null, undoId = "";
+async function removeStamp(){
+ const id = cur, rec = recs[id];
+ if(!rec || !store) return;
+ try{ await store.remove(id); }catch{ return; }
+ if(undoRec) store.finalize(undoRec);
+ store.drop(id);
+ delete recs[id]; dlg.close(); render();
+ undoRec = rec; undoId = id;
+ $("tmsg").textContent = byId[id].name + " stamp removed";
+ $("toast").hidden = false;
+ clearTimeout(undoT);
+ undoT = setTimeout(() => { $("toast").hidden = true; if(undoRec) store.finalize(undoRec); undoRec = null; }, 7000);
+}
+$("tundo").addEventListener("click", async () => {
+ if(!undoRec) return;
+ const id = undoId, rec = undoRec; undoRec = null; clearTimeout(undoT); $("toast").hidden = true;
+ try{ await store.restore(id, rec); recs[id] = rec; render(); }catch{}
+});
+
+// ---------- events ----------
+$("album").addEventListener("click", e => { const b = e.target.closest(".cell[data-id]"); if(b) openCard(b.dataset.id); });
+$("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return; S.g = b.dataset.g; render(); });
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+ S.show = b.dataset.show; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); render();
+}));
+$("q").addEventListener("input", e => { S.q = e.target.value.trim(); render(); });
+$("st").addEventListener("change", e => { S.st = e.target.value; render(); });
+$("file").addEventListener("change", e => { setPending(e.target.files[0]); e.target.value = ""; });
+
+dlg.addEventListener("click", e => {
+ if(e.target === dlg) return dlg.close();
+ const t = e.target.closest("button,#drop");
+ if(!t) return;
+ if(t.id === "dx" || t.id === "fcancel") dlg.close();
+ else if(t.id === "pick" || t.id === "drop") $("file").click();
+ else if(t.id === "fdel") removeStamp();
+});
+dlg.addEventListener("keydown", e => { if(e.target.id === "drop" && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); $("file").click(); } });
+dlg.addEventListener("submit", save);
+dlg.addEventListener("dragover", e => { e.preventDefault(); const d = $("drop"); if(d) d.classList.add("over"); });
+dlg.addEventListener("dragleave", () => { const d = $("drop"); if(d) d.classList.remove("over"); });
+dlg.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if(f) setPending(f); });
+dlg.addEventListener("close", () => { pending = null; if(pendingURL){ URL.revokeObjectURL(pendingURL); pendingURL = ""; } });
+
+// ---------- boot ----------
+$("region").textContent = (window.ALBUM && window.ALBUM.title) || "";
+const sts = (window.ALBUM && window.ALBUM.states) || [];
+$("st").insertAdjacentHTML("beforeend", sts.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join(""));
+render();
+
+async function useLocal(){
+ store = local;
+ try{ recs = await local.load(); $("mode").textContent = "Your stamps are saved in this browser only."; }
+ catch{ recs = {}; $("mode").textContent = "This browser can't keep stamps, so they'll be lost when you close the page."; }
+ render();
+}
+
+async function useCloud(){
+ const use = window.claude && window.claude.use;
+ if(!use) return false;
+ const [db, assets, user] = await Promise.all(["db","assets","user"].map(n => window.claude.use(n).catch(() => null)));
+ if(!db || !assets || !user) return false;
+ const uid = await user.id();
+ if(!uid) return false;
+ cloud.db = db; cloud.assets = assets; cloud.uid = uid;
+ store = cloud;
+ $("mode").textContent = "Loading your stamps…";
+ const timer = setTimeout(() => { $("mode").textContent = "Still waiting for your saved stamps. Check your connection."; }, 10000);
+ db.collection("data/users/" + uid).onSnapshot(snap => {
+  clearTimeout(timer);
+  const next = {};
+  for(const d of snap.docs){ const v = d.data(); const id = v.sp || d.id; if(byId[id]) next[id] = v; }
+  recs = next;
+  $("mode").textContent = "Your stamps are saved to your Claude account.";
+  render();
+ }, () => { clearTimeout(timer); $("mode").textContent = "Couldn't load your saved stamps right now."; });
+ return true;
+}
+
+(window.claude && window.claude.use ? useCloud() : Promise.resolve(false))
+ .catch(() => false)
+ .then(ok => { if(!ok) useLocal(); });
+}
+</script>
+</body>
+</html>
