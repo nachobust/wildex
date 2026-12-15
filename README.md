@@ -1,8 +1,8 @@
-# Wild stamp album
+# Wildex
 
-A simple wildlife collecting album. Each animal is an empty slot in the album. When you spot one, add your photo and it becomes a perforated stamp with a dated postmark. Think of it as a bird-watching life list or a scratch-off travel map, but for animals.
+Wildex is a simple wildlife collecting album. Each animal is an empty slot in the album. When you spot one, add your photo and it becomes a perforated stamp with a dated postmark. Think of it as a bird-watching life list or a scratch-off travel map, but for animals.
 
-**Try it:** <https://nachobust.github.io/wild-west-album/>
+**Try it:** <https://nachobust.github.io/wildex/>
 
 The first album covers the **western United States** (WA, OR, CA, NV, ID, MT, WY, UT, CO, AZ, NM), with 59 starter species: mammals, birds, reptiles and amphibians, fish, and insects and other invertebrates.
 
